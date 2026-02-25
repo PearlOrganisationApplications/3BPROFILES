@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "838745293269",
+    "project_id": "bprofiles-54714",
+    "storage_bucket": "bprofiles-54714.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:838745293269:android:96ac1baeae15764bfdfd5c",
+        "android_client_info": {
+          "package_name": "com.pearl.bprofiles"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC9151NBcfTKJUrfCScSH7OQiKr5K8JiM4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

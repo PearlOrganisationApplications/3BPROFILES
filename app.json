@@ -1,0 +1,76 @@
+{
+  "expo": {
+    "name": "3BPROFILES2",
+    "owner": "pearlandroid",
+    "slug": "3BPROFILES2",
+    "version": "1.0.4",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "assetBundlePatterns": [
+      "**/*",
+      "node_modules/@expo/vector-icons/fonts/**/*.ttf",
+      "node_modules/react-native-vector-icons/**/*"
+    ],
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "config": {
+        "googleMapsApiKey": "AIzaSyDxald0lmzHnjGTJeGFD_TRfSybYcWz8hY"
+      },
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "This app needs your location to show your address on the map.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app needs your location to show your address on the map."
+      },
+      "bundleIdentifier": "com.pearl.bprofiles"
+    },
+    "android": {
+      "package": "com.pearl.bprofiles",
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 19,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "INTERNET"
+      ],
+      "edgeToEdgeEnabled": true,
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyDxald0lmzHnjGTJeGFD_TRfSybYcWz8hY"
+        }
+      }
+    },
+    "web": {
+      "favicon": "./assets/icon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3a6d64c2-0315-4d5a-a6cd-f84f51453685"
+      }
+    },
+    "plugins": [
+      "expo-notifications",
+      "expo-asset",
+      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "node_modules/@expo/vector-icons/fonts/Ionicons.ttf",
+            "node_modules/@expo/vector-icons/fonts/Feather.ttf"
+          ]
+        }
+      ]
+    ]
+  }
+}
