@@ -104,13 +104,14 @@ export default function BuyAllScreen({ route, navigation }) {
     }
   };
 
-  const generateOrderPayload = (cartItems) => {
+const generateOrderPayload = (cartItems) => {
     return cartItems.map((item) => {
       const isOtherCategory = item?.type === "other-category";
       const selected = selectedColorImages[item._id];
 
       const basePayload = {
         productId: item._id,
+        // categoryId: item.categoryId, 
         quantity: item.quantity || 1,
       };
 
@@ -125,20 +126,14 @@ export default function BuyAllScreen({ route, navigation }) {
           totalPieces: item.pieces || 0,
           companyName:
             selectedCompanies[item._id] || item.companies?.[0]?.name || "",
-          // type: "other-category",
         };
       } else {
         return {
           ...basePayload,
-          // productName: item.name,
           price: item.finalPricePerBox || 0,
           priceAtPurchase: item.finalPricePerBox || item.finalPrice || 0,
           totalPieces: item.totalPiecesPerBox || 0,
           selectedColorImage: selected || item.colorImageMap?.[0],
-          // materialName: item.materialName || "",
-          // companyName: item.companyName || "",
-          // modelNo: item.modelNo || "",
-          // type: "normal",
         };
       }
     });

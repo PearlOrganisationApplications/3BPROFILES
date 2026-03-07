@@ -12,6 +12,8 @@ import {
   getItemLayout,
   BackHandler,
   Alert,
+  ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import CustomHeader from "../../../Elements/Header/index";
 import AntDesign from "@expo/vector-icons/AntDesign";
@@ -51,9 +53,11 @@ const MemoizedProductCard = React.memo(
       <Image
         style={styles.productImage}
         source={
-          item?.images?.[0]?.url
-            ? { uri: item.images[0].url }
-            : require("..//../../../assets/images/Common/no-image.png")
+          item?.images?.[1]?.url
+            ? { uri: item.images[1].url } // 2nd image (index 1)
+            : item?.images?.[0]?.url
+              ? { uri: item.images[0].url } // Fallback to 1st image if 2nd not available
+              : require("..//../../../assets/images/Common/no-image.png")
         }
         resizeMode="cover"
       />
@@ -199,6 +203,12 @@ const Home = ({ navigation }) => {
   const [name, setName] = useState("");
   const { language } = useLanguageStore();
 
+  // Pagination states
+  const [page, setPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
   const textColor = darkMode ? "#fff" : "#000";
 
   const processProductData = useCallback((productsArray) => {
@@ -219,29 +229,66 @@ const Home = ({ navigation }) => {
     });
   }, []);
 
-  const getProduct = useCallback(async () => {
+  const getProduct = useCallback(async (pageNum = 1, shouldRefresh = false) => {
+    if (pageNum > 1) {
+      setLoadingMore(true);
+    }
+
     try {
-      const [rs_product, rs_category, rs_other_category] = await Promise.all([
-        get_all_product(null, language),
-        get_all_categories(language),
-        getOtherCateogry(language),
-      ]);
-
-      InteractionManager.runAfterInteractions(() => {
-        const updatedProducts = processProductData(rs_product?.products);
-        const sortedProducts = [...updatedProducts].sort(
-          (a, b) => b.position - a.position
-        );
-
-        setProducts(updatedProducts);
+      // Sirf pehli baar (page 1) categories mangwayenge taaki baar baar load na ho
+      if (pageNum === 1) {
+        const [rs_category, rs_other_category] = await Promise.all([
+          get_all_categories(language),
+          getOtherCateogry(language),
+        ]);
         setCategories(rs_category?.categories || []);
         setOtherCategory(rs_other_category?.otherCategories || []);
-        setTopProducts(sortedProducts.slice(0, 5));
+      }
+
+      // Backend me pagination pass kar rahe hain (Api get_all_product me page or limit pass karna zaroori hai)
+      const rs_product = await get_all_product(null, language, pageNum, 10);
+
+      InteractionManager.runAfterInteractions(() => {
+        const updatedProducts = processProductData(rs_product?.products || []);
+
+        if (shouldRefresh || pageNum === 1) {
+          setProducts(updatedProducts);
+          const sortedProducts = [...updatedProducts].sort(
+            (a, b) => b.position - a.position
+          );
+          setTopProducts(sortedProducts.slice(0, 5));
+        } else {
+          setProducts((prev) => [...prev, ...updatedProducts]);
+        }
+
+        // Agar data 10 (limit) se kam aaye toh hasMore ko false kardenge
+        if (updatedProducts.length === 0 || updatedProducts.length < 10) {
+          setHasMore(false);
+        } else {
+          setHasMore(true);
+        }
       });
     } catch (error) {
       console.error("Error fetching products and categories:", error);
+    } finally {
+      setLoadingMore(false);
+      setRefreshing(false);
     }
   }, [language, processProductData]);
+
+  const handleLoadMore = () => {
+    if (!loadingMore && hasMore) {
+      const nextPage = page + 1;
+      setPage(nextPage);
+      getProduct(nextPage);
+    }
+  };
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    setPage(1);
+    getProduct(1, true);
+  }, [getProduct]);
 
   const loadUserInfo = useCallback(async () => {
     try {
@@ -299,17 +346,10 @@ const Home = ({ navigation }) => {
 
   useFocusEffect(
     useCallback(() => {
-      getProduct();
+      setPage(1);
+      getProduct(1, true);
       loadFavorites();
       loadUserInfo();
-
-      const intervalId = setInterval(() => {
-        getProduct();
-      }, 20000);
-
-      return () => {
-        clearInterval(intervalId);
-      };
     }, [language, getProduct, loadFavorites, loadUserInfo])
   );
 
@@ -321,12 +361,10 @@ const Home = ({ navigation }) => {
       const id = parsedInfo?._id || parsedInfo?.user?._id;
 
       const token = await registerForPushNotificationsAsync();
-      // console.log("Push token:", token);
 
       if (token && id) {
         try {
           await sendFcmTokenToServer(id, token);
-          // console.log("FCM token sent to server:", response.message);
         } catch (error) {
           console.error(
             "Failed to send FCM token to server:",
@@ -385,16 +423,14 @@ const Home = ({ navigation }) => {
             },
           },
         ]);
-        return true; // prevent default back action
+        return true; 
       };
 
-      // Modern subscription approach
       const subscription = BackHandler.addEventListener(
         "hardwareBackPress",
         onBackPress
       );
 
-      // Clean up on unmount
       return () => subscription.remove();
     }, [])
   );
@@ -454,6 +490,130 @@ const Home = ({ navigation }) => {
     [navigation, textColor, colors]
   );
 
+  // Top Products aur "Our Products" heading list ke upar ayegi
+  const renderListHeader = () => (
+    <View>
+      <Text style={[styles.sectionTitle, { color: textColor }]}>
+        {t("top products")}
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[styles.horizontalSection]}
+        bounces={false}
+        scrollEventThrottle={16}
+        removeClippedSubviews={true}
+      >
+        {topProducts?.map((item, i) => (
+          <TouchableOpacity
+            key={item._id || i}
+            style={styles.circleWrapper}
+            activeOpacity={0.6}
+            onPress={() =>
+              navigation.navigate("Products", {
+                type: "category",
+                title: "topProducts",
+              })
+            }
+          >
+            <Image
+              source={
+                item?.images?.[1]?.url
+                  ? { uri: item.images[1].url } 
+                  : item?.images?.[0]?.url
+                    ? { uri: item.images[0].url } 
+                    : require("..//../../../assets/images/Common/no-image.png")
+              }
+              style={styles.circle}
+            />
+            <Text
+              style={{ color: textColor, fontWeight: "600", fontSize: 14 }}
+            >
+              {item.name.length > 12
+                ? item.name.substring(0, 12) + "..."
+                : item.name}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      {/* Products Heading */}
+      <View style={styles.sectionHeader}>
+        <Text style={[styles.sectionTitle, { color: textColor }]}>
+          {t("our products")}
+        </Text>
+        <TouchableOpacity
+          onPress={() =>
+            navigation.navigate("Products", {
+              title: "product",
+              type: "category",
+            })
+          }
+        >
+          <Text style={styles.seeAll}>{t("see all")}</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  // Categories aur Other Categories products ki list ke niche aayenge
+  const renderListFooter = () => (
+    <View style={{ paddingBottom: 50 }}>
+      {loadingMore && (
+        <ActivityIndicator size="small" color="#6C63FF" style={{ marginVertical: 20 }} />
+      )}
+
+      {/* 🔴 Category Starts From here*/}
+      <View style={styles.sectionHeader}>
+        {categories.length > 0 && (
+          <>
+            <Text style={[styles.sectionTitle, { color: textColor }]}>
+              {t("categories")}
+            </Text>
+            <TouchableOpacity
+              onPress={() => navigation.navigate("All_categories")}
+            >
+              <Text style={styles.seeAll}>{t("see all")}</Text>
+            </TouchableOpacity>
+          </>
+        )}
+      </View>
+      <FlatList
+        data={categories}
+        keyExtractor={(item) => item._id}
+        numColumns={2}
+        scrollEnabled={false}
+        columnWrapperStyle={styles.flatListColumnWrapper}
+        renderItem={renderCategoryItem}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={7}
+        removeClippedSubviews={true}
+      />
+
+      {/* 🔴 Other Category Starts From here*/}
+      <View style={styles.OtherCatsectionHeader}>
+        {otherCateogry.length > 0 && (
+          <Text style={[styles.sectionTitle, { color: textColor }]}>
+            {t("other categories")}
+          </Text>
+        )}
+      </View>
+      <FlatList
+        data={otherCateogry}
+        keyExtractor={(item) => item._id}
+        numColumns={2}
+        scrollEnabled={false}
+        columnWrapperStyle={styles.flatListColumnWrapper}
+        renderItem={renderOtherCategoryItem}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={7}
+        removeClippedSubviews={true}
+      />
+    </View>
+  );
+
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -463,161 +623,43 @@ const Home = ({ navigation }) => {
         <Toast />
       </View>
       <CustomHeader visiable={true} name={name} />
-      <ScrollView
+
+      {/* Main FlatList for overall screen scroll to support Pagination */}
+      <FlatList
+        data={products}
+        keyExtractor={(item) => item._id}
+        numColumns={2}
+        columnWrapperStyle={styles.flatListColumnWrapper}
         contentContainerStyle={{
-          paddingBottom: 50,
           paddingHorizontal: Platform.OS === "ios" ? 12 : 12,
         }}
         showsVerticalScrollIndicator={false}
+        renderItem={renderProductItem}
+        ListHeaderComponent={renderListHeader}
+        ListFooterComponent={renderListFooter}
+        
+        // Pagination logic
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.5}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#6C63FF"]} />
+        }
+        
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={10}
         removeClippedSubviews={true}
-        scrollEventThrottle={16}
-        bounces={false}
-      >
-        <Text style={[styles.sectionTitle, { color: textColor }]}>
-          {t("top products")}
-        </Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.horizontalSection]}
-          bounces={false}
-          scrollEventThrottle={16}
-          removeClippedSubviews={true}
-        >
-          {topProducts?.map((item, i) => (
-            <TouchableOpacity
-              key={item._id || i}
-              style={styles.circleWrapper}
-              activeOpacity={0.6}
-              onPress={() =>
-                navigation.navigate("Products", {
-                  type: "category",
-                  title: "topProducts",
-                })
-              }
-            >
-              <Image
-                source={
-                  item?.images?.[0]?.url
-                    ? { uri: item.images[0].url }
-                    : require("..//../../../assets/images/Common/no-image.png")
-                }
-                style={styles.circle}
-              />
-              <Text
-                style={{ color: textColor, fontWeight: "600", fontSize: 14 }}
-              >
-                {item.name.length > 12
-                  ? item.name.substring(0, 12) + "..."
-                  : item.name}
+        updateCellsBatchingPeriod={50}
+        ListEmptyComponent={
+          !loadingMore && products.length === 0 ? (
+            <View style={styles.emptyListComponent}>
+              <Text style={{ color: colors.text }}>
+                {t("No products available now")}
               </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        {/* Products */}
-        <View style={styles.sectionHeader}>
-          {products.length > 0 && (
-            <>
-              <Text style={[styles.sectionTitle, { color: textColor }]}>
-                {t("our products")}
-              </Text>
-
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("Products", {
-                    title: "product",
-                    type: "category",
-                  })
-                }
-              >
-                <Text style={styles.seeAll}>{t("see all")}</Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-
-        {products?.length > 0 ? (
-          <FlatList
-            data={products}
-            keyExtractor={(item) => item._id}
-            numColumns={2}
-            scrollEnabled={false}
-            columnWrapperStyle={styles.flatListColumnWrapper}
-            contentContainerStyle={styles.flatListContentContainer}
-            showsVerticalScrollIndicator={false}
-            renderItem={renderProductItem}
-            initialNumToRender={6}
-            maxToRenderPerBatch={6}
-            windowSize={10}
-            removeClippedSubviews={true}
-            updateCellsBatchingPeriod={50}
-            ListEmptyComponent={
-              <View style={styles.emptyListComponent}>
-                <Text style={{ color: colors.text }}>
-                  {t("No products available now")}
-                </Text>
-              </View>
-            }
-          />
-        ) : null}
-
-        {/* 🔴 Category Starts From here*/}
-        <View style={styles.sectionHeader}>
-          {categories.length > 0 && (
-            <>
-              <Text style={[styles.sectionTitle, { color: textColor }]}>
-                {t("categories")}
-              </Text>
-
-              <TouchableOpacity
-                onPress={() => navigation.navigate("All_categories")}
-              >
-                <Text style={styles.seeAll}>{t("see all")}</Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-
-        <FlatList
-          data={categories}
-          keyExtractor={(item) => item._id}
-          numColumns={2}
-          scrollEnabled={false}
-          columnWrapperStyle={styles.flatListColumnWrapper}
-          renderItem={renderCategoryItem}
-          initialNumToRender={4}
-          maxToRenderPerBatch={4}
-          windowSize={7}
-          removeClippedSubviews={true}
-          updateCellsBatchingPeriod={50}
-        />
-
-        {/* 🔴 Other Category Starts From here*/}
-        <View style={styles.OtherCatsectionHeader}>
-          {otherCateogry.length > 0 && (
-            <>
-              <Text style={[styles.sectionTitle, { color: textColor }]}>
-                {t("other categories")}
-              </Text>
-            </>
-          )}
-        </View>
-
-        <FlatList
-          data={otherCateogry}
-          keyExtractor={(item) => item._id}
-          numColumns={2}
-          scrollEnabled={false}
-          columnWrapperStyle={styles.flatListColumnWrapper}
-          renderItem={renderOtherCategoryItem}
-          initialNumToRender={4}
-          maxToRenderPerBatch={4}
-          windowSize={7}
-          removeClippedSubviews={true}
-          updateCellsBatchingPeriod={50}
-        />
-      </ScrollView>
+            </View>
+          ) : null
+        }
+      />
     </SafeAreaView>
   );
 };
