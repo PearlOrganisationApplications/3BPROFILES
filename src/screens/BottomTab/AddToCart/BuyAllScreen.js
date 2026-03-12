@@ -111,7 +111,7 @@ const generateOrderPayload = (cartItems) => {
 
       const basePayload = {
         productId: item._id,
-        // categoryId: item.categoryId, 
+       
         quantity: item.quantity || 1,
       };
 
