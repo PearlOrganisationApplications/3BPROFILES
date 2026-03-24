@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "3BPROFILES2",
-    "owner": "pearlandroid",
+    "owner": "",
     "slug": "3BPROFILES2",
     "version": "1.0.4",
     "orientation": "portrait",
@@ -33,7 +33,7 @@
     "android": {
       "package": "com.pearl.bprofiles",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 19,
+      "versionCode": 21,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#ffffff"
@@ -55,7 +55,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "3a6d64c2-0315-4d5a-a6cd-f84f51453685"
+        "projectId": "fcae966d-661f-4916-923d-e12825b4e388"
       }
     },
     "plugins": [
