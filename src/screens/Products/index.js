@@ -193,23 +193,22 @@ const Products = ({ navigation, route }) => {
                 activeOpacity={0.7}
                 onPress={() => {
                   route?.params?.type === "category"
-                    ? navigation.navigate("ProductDetailScreen", {
-                        data: item,
-                      })
-                    : navigation.navigate("OtherCategoryProducts", {
-                        data: item,
-                      });
+                    ? navigation.navigate("ProductDetailScreen", { data: item })
+                    : navigation.navigate("OtherCategoryProducts", { data: item });
                 }}
               >
-                <Image
-                  style={styles.productImage}
-                  source={
-                    item?.images?.[0]?.url
-                      ? { uri: item.images[0].url }
-                      : require("../../../assets/images/Common/no-image.png")
-                  }
-                  resizeMode="cover"
-                />
+                {/* Image Wrapper added here */}
+                <View style={styles.imageWrapper}>
+                  <Image
+                    style={styles.productImage}
+                    source={
+                      item?.images?.[0]?.url
+                        ? { uri: item.images[0].url }
+                        : require("../../../assets/images/Common/no-image.png")
+                    }
+                    resizeMode="contain" // Changed from cover to contain
+                  />
+                </View>
 
                 <Text style={[styles.productName, { color: textColor }]}>
                   {item.name?.length > 18
@@ -361,11 +360,18 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "600",
   },
+  imageWrapper: {
+    width: "100%",
+    height: 120, // Aap apni pasand ke hisab se height set kar sakte hain
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 10,
+    marginBottom: 5,
+  },
   productImage: {
     width: "100%",
-    height: 90,
-    resizeMode: "cover",
-    marginTop: 20,
+    height: "100%",
+    resizeMode: "contain", // Ye image ko zoom nahi hone dega
     borderRadius: 10,
   },
   productName: {

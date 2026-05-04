@@ -8,12 +8,11 @@ import {
   Image,
   TouchableOpacity,
   Dimensions,
-  VirtualizedList,
-  getItemLayout,
   BackHandler,
   Alert,
   ActivityIndicator,
   RefreshControl,
+  Animated,
 } from "react-native";
 import CustomHeader from "../../../Elements/Header/index";
 import AntDesign from "@expo/vector-icons/AntDesign";
@@ -34,67 +33,42 @@ import { InteractionManager } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const MemoizedProductCard = React.memo(
-  ({
-    item,
-    onPress,
-    onToggleFavorite,
-    isFavorite,
-    addToCart,
-    textColor,
-    colors,
-    t,
-    index,
-  }) => (
+  ({ item, onPress, onToggleFavorite, isFavorite, addToCart, textColor, colors, t, index }) => (
     <TouchableOpacity
       style={[styles.productCard, { backgroundColor: colors.card }]}
       activeOpacity={0.7}
       onPress={onPress}
     >
-      <Image
-        style={styles.productImage}
-        source={
-          item?.images?.[1]?.url
-            ? { uri: item.images[1].url } // 2nd image (index 1)
-            : item?.images?.[0]?.url
-              ? { uri: item.images[0].url } // Fallback to 1st image if 2nd not available
+      {/* Container for image to prevent zoom */}
+      <View style={styles.imageContainer}>
+        <Image
+          style={styles.productImage}
+          source={
+            item?.images?.[1]?.url
+              ? { uri: item.images[1].url }
+              : item?.images?.[0]?.url
+              ? { uri: item.images[0].url }
               : require("..//../../../assets/images/Common/no-image.png")
-        }
-        resizeMode="cover"
-      />
+          }
+          resizeMode="contain"
+        />
+      </View>
+
       <Text style={[styles.productName, { color: textColor }]}>
         {item.name?.length > 18 ? item.name.slice(0, 18) + "..." : item.name}
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-        <Text
-          style={{ color: colors.buttonText, fontWeight: "bold", fontSize: 16 }}
-        >
+        <Text style={{ color: colors.buttonText, fontWeight: "bold", fontSize: 16 }}>
           ₹{item.finalPrice}
         </Text>
         {parseFloat(item?.discountPercentage) > 0 && (
-          <Text
-            style={{
-              color: "#999",
-              textDecorationLine: "line-through",
-              fontSize: 14,
-            }}
-          >
+          <Text style={{ color: "#999", textDecorationLine: "line-through", fontSize: 14 }}>
             ₹{item.originalMRP}
           </Text>
         )}
       </View>
       {item.discount > 0 && (
-        <Text
-          style={{
-            backgroundColor: "red",
-            color: "white",
-            paddingHorizontal: 8,
-            borderRadius: 5,
-            position: "absolute",
-            right: 10,
-            top: 10,
-            fontSize: 12,
-          }}
-        >
+        <Text style={styles.discountBadge}>
           {item.discount}%
         </Text>
       )}
@@ -104,10 +78,7 @@ const MemoizedProductCard = React.memo(
       <Text style={{ fontSize: 12, color: "#999", marginTop: 4 }}>
         {item.totalPiecesPerBox} {t("piece/box")}
       </Text>
-      <TouchableOpacity
-        style={styles.heartIcon}
-        onPress={() => onToggleFavorite(item)}
-      >
+      <TouchableOpacity style={styles.heartIcon} onPress={() => onToggleFavorite(item)}>
         <AntDesign
           name={isFavorite(item._id) ? "heart" : "hearto"}
           size={20}
@@ -119,10 +90,7 @@ const MemoizedProductCard = React.memo(
           {index + 1}
         </Text>
       </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.addButton}
-        onPress={() => addToCart(item)}
-      >
+      <TouchableOpacity style={styles.addButton} onPress={() => addToCart(item)}>
         <Text style={styles.addIcon}>+</Text>
       </TouchableOpacity>
     </TouchableOpacity>
@@ -192,6 +160,41 @@ const MemoizedOtherCategoryCard = React.memo(
     </TouchableOpacity>
   )
 );
+
+const ProductSkeleton = ({ colors }) => {
+  const animatedValue = React.useRef(new React.Value(0.3)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(animatedValue, {
+          toValue: 1,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+        Animated.timing(animatedValue, {
+          toValue: 0.3,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, []);
+
+  return (
+    <Animated.View
+      style={[
+        styles.productCard,
+        { backgroundColor: colors.card, opacity: animatedValue, marginBottom: 15 }
+      ]}
+    >
+      <View style={[styles.productImage, { backgroundColor: '#e1e1e1', marginTop: 10 }]} />
+      <View style={{ height: 15, backgroundColor: '#e1e1e1', marginTop: 10, borderRadius: 4, width: '80%' }} />
+      <View style={{ height: 15, backgroundColor: '#e1e1e1', marginTop: 8, borderRadius: 4, width: '40%' }} />
+      <View style={{ height: 30, backgroundColor: '#e1e1e1', marginTop: 10, borderRadius: 4, width: '100%' }} />
+    </Animated.View>
+  );
+};
 
 const Home = ({ navigation }) => {
   const { darkMode, colors } = useContext(ThemeContext);
@@ -564,7 +567,7 @@ const Home = ({ navigation }) => {
       )}
 
       {/* 🔴 Category Starts From here*/}
-      <View style={styles.sectionHeader}>
+      {/* <View style={styles.sectionHeader}>
         {categories.length > 0 && (
           <>
             <Text style={[styles.sectionTitle, { color: textColor }]}>
@@ -577,7 +580,7 @@ const Home = ({ navigation }) => {
             </TouchableOpacity>
           </>
         )}
-      </View>
+      </View> */}
       <FlatList
         data={categories}
         keyExtractor={(item) => item._id}
@@ -592,13 +595,13 @@ const Home = ({ navigation }) => {
       />
 
       {/* 🔴 Other Category Starts From here*/}
-      <View style={styles.OtherCatsectionHeader}>
+      {/* <View style={styles.OtherCatsectionHeader}>
         {otherCateogry.length > 0 && (
           <Text style={[styles.sectionTitle, { color: textColor }]}>
             {t("other categories")}
           </Text>
         )}
-      </View>
+      </View> */}
       <FlatList
         data={otherCateogry}
         keyExtractor={(item) => item._id}
@@ -682,17 +685,18 @@ const styles = StyleSheet.create({
   circle: {
     width: Dimensions.get("window").width > 700 ? 85 : 60,
     height: Dimensions.get("window").width > 700 ? 85 : 60,
-    backgroundColor: "#E4E4E4",
+    backgroundColor: "#fff",
     borderRadius: 1000,
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
-      height: 2,
+      height: 1,
     },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.1,
     shadowRadius: 3.84,
     elevation: 5,
-    resizeMode: "cover",
+    resizeMode: "contain",
+    padding: 5,   
   },
   sectionHeader: {
     flexDirection: "row",
@@ -723,13 +727,30 @@ const styles = StyleSheet.create({
     padding: 10,
     position: "relative",
     elevation: 2,
+    marginBottom: 16,
   },
-  productImage: {
+    imageContainer: {
     width: "100%",
-    height: Dimensions.get("window").width > 700 ? 150 : 90,
-    resizeMode: "cover",
-    marginTop: 30,
-    borderRadius: 10,
+    aspectRatio: 1, // Ye image ko fit rakhega
+    marginTop: 10,
+    overflow: 'hidden',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+productImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "contain", // Ye image ko zoom nahi hone dega
+  },
+    discountBadge: {
+    backgroundColor: "red",
+    color: "white",
+    paddingHorizontal: 8,
+    borderRadius: 5,
+    position: "absolute",
+    right: 10,
+    top: 10,
+    fontSize: 12,
   },
   productName: {
     marginTop: 8,

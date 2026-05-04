@@ -1,6 +1,6 @@
 import axios from "axios";
 // import base_url from "../../base_url/index.js";
-const base_url = "https://threeb-1067354145699.asia-south1.run.app";
+const base_url = "https://threebapi-1067354145699.asia-south1.run.app";
 
 export const placeOrder = async (orderPayload) => {
   try {

@@ -359,24 +359,26 @@ const ProductDetailScreen = ({ route, navigation }) => {
   };
 
   // Render Carousel Item for default
-  const renderCarouselItem = ({ item }) => (
-    <TouchableOpacity
-      style={styles.carouselItem}
-      onPress={() => {
-        setSelectedImage(item.url);
-        setModalVisible(true);
-      }}
-    >
-      <BlurImage
-        source={
-          item?.url
-            ? { uri: item.url }
-            : require("../../../../assets/images/Common/no-image.png")
-        }
-        style={styles.carouselImage}
-      />
-    </TouchableOpacity>
-  );
+const renderCarouselItem = ({ item }) => (
+  <TouchableOpacity
+    style={styles.carouselItem}
+    onPress={() => {
+      setSelectedImage(item.url);
+      setModalVisible(true);
+    }}
+  >
+    <BlurImage
+      source={
+        item?.url
+          ? { uri: item.url }
+          : require("../../../../assets/images/Common/no-image.png")
+      }
+      style={styles.carouselImage}
+      // Agar BlurImage custom component hai, to resizeMode prop check karein
+      resizeMode="contain" 
+    />
+  </TouchableOpacity>
+);
 
   const handleBuyNowPress = () => {
     if (selectAddress) {
@@ -572,7 +574,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
                 }}
               >
                 <Text style={{ fontSize: 16, color: colors.text }}>
-                  {t("Total Pieces Per Box")}
+                  {t("Total Pieces Per Boxs")}
                 </Text>
                 <Text
                   style={{
@@ -903,9 +905,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#fff",
   },
-  carouselImage: {
-    width: Dimensions.get("window").width,
-    height: Dimensions.get("window").width > 700 ? 400 : 250,
+ carouselImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "contain", // <--- Ye line image ko fit rakhegi
   },
   indicatorContainer: {
     flexDirection: "row",
@@ -1028,6 +1031,12 @@ const styles = StyleSheet.create({
   modalImage: {
     width: "100%",
     height: "80%",
+    resizeMode: "contain", // <--- Ye modal image ko fit rakhegi
+  },
+    colorImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "contain", // <--- Color circles ke liye bhi zaroori hai
   },
   closeButton: {
     position: "absolute",

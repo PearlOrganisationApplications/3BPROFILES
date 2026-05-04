@@ -1,7 +1,9 @@
+// Api_fetch/getProduct.js
+
 import axios from "axios";
 import base_url from "../base_url";
 
-export const get_all_product = async (id, lang, page = 1, limit = 10) => {
+export const get_all_product = async (id, lang, page = 1, limit = 9999) => { 
   try {
     let rs;
     if (id) {

@@ -33,7 +33,7 @@
     "android": {
       "package": "com.pearl.bprofiles",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 21,
+      "versionCode": 31,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#ffffff"
@@ -55,7 +55,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "fcae966d-661f-4916-923d-e12825b4e388"
+        "projectId": "ec3d4ca1-6709-4514-bb77-568ea5b8ebfc"
       }
     },
     "plugins": [

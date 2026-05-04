@@ -6,21 +6,17 @@ import {
   TextInput,
   Text,
   FlatList,
-  ActivityIndicator,
   Platform,
   Image,
   Dimensions,
 } from "react-native";
-//import Feather from "@expo/vector-icons/Feather";
-//import Ionicons from "@expo/vector-icons/Ionicons";
-import { Ionicons, Feather, AntDesign } from "@expo/vector-icons";
+import { Ionicons, Feather } from "@expo/vector-icons";
 import { ThemeContext } from "../../constants/Context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import FilterModal from "../../components/Home/FilterModal";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fetchUserProfile } from "../../api/userProfile";
 import { get_all_product } from "../../Api_fetch/getProduct";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { t } from "../../Language/translation/translatelang";
 import { getNotificaiton } from "../../api/Notification";
 import { useLanguageStore } from "../../constants/Context/useLanguageStore";
@@ -32,12 +28,10 @@ const CustomHeader = ({ visiable, name }) => {
   const { darkMode, colors } = useContext(ThemeContext);
   const [modalVisible, setModalVisible] = useState(false);
   const navigation = useNavigation();
-  // const [name, setName] = useState("");
   const [image, setImage] = useState(null);
   const [allProducts, setAllProducts] = useState([]);
   const [searchText, setSearchText] = useState("");
   const [filteredProducts, setFilteredProducts] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [notificationCount, setNotificationCount] = useState(0);
   const { language } = useLanguageStore();
 
@@ -50,6 +44,7 @@ const CustomHeader = ({ visiable, name }) => {
       geNotification();
     }, [])
   );
+
   const loadUserInfo = async () => {
     try {
       const storedInfo = await AsyncStorage.getItem("userInfo");
@@ -59,8 +54,6 @@ const CustomHeader = ({ visiable, name }) => {
       const id = parsedInfo?._id || parsedInfo?.user?._id;
       if (id) {
         const profile = await fetchUserProfile(id, language);
-
-        // setName(profile.user?.name || "");
         setImage(profile.user?.profileImage || null);
       }
     } catch (error) {
@@ -70,16 +63,10 @@ const CustomHeader = ({ visiable, name }) => {
 
   const fetchAllProducts = async () => {
     try {
-      setIsLoading(true);
       const res = await get_all_product();
       setAllProducts(res.products);
-      console.log("🎧 All Products: ", allProducts);
-      // console.log("🎧 All Products: ", allProducts);
-      // console.log("🎧 All Products: ", allProducts?.colorImageMap[0]?.url);
     } catch (error) {
       console.log("Error fetching products", error);
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -119,9 +106,7 @@ const CustomHeader = ({ visiable, name }) => {
           resizeMode="cover"
         />
         <View style={{ flex: 1, marginLeft: 10 }}>
-          <Text
-            style={{ fontWeight: "bold", fontSize: 16, color: colors.text }}
-          >
+          <Text style={{ fontWeight: "bold", fontSize: 16, color: colors.text }}>
             {item.name}
           </Text>
           <Text style={{ color: "#999", marginTop: 4 }} numberOfLines={1}>
@@ -145,7 +130,6 @@ const CustomHeader = ({ visiable, name }) => {
 
       const res = await getNotificaiton(id);
       setNotificationCount(res?.count);
-      console.log("Rest Data fro Notification: ", res?.count);
     } catch (error) {
       console.log("Error fetching products", error);
     }
@@ -198,17 +182,10 @@ const CustomHeader = ({ visiable, name }) => {
       </View>
 
       <View style={styles.greetingRow}>
-        <Text
-          style={[styles.headerText, { color: darkMode ? "white" : "black" }]}
-        >
-        {
-        name ? t("Hello") + ", " + name + " !" :  "3BProfiles"
-        }
-
+        <Text style={[styles.headerText, { color: darkMode ? "white" : "black" }]}>
+          {name ? t("Hello") + ", " + name + " !" : "3BProfiles"}
         </Text>
-        <TouchableOpacity
-          onPress={() => navigation.navigate("FeedbackCommunity")}
-        >
+        <TouchableOpacity onPress={() => navigation.navigate("FeedbackCommunity")}>
           <Text style={styles.feedbackText}>{t("feedback")}</Text>
         </TouchableOpacity>
       </View>
@@ -240,13 +217,6 @@ const CustomHeader = ({ visiable, name }) => {
               <Ionicons name="close-circle" size={25} color="#888" />
             </TouchableOpacity>
           )}
-
-          {isLoading && (
-            <ActivityIndicator
-              size="small"
-              style={{ position: "absolute", right: 15 }}
-            />
-          )}
         </View>
         <TouchableOpacity
           style={styles.filterButton}
@@ -256,11 +226,8 @@ const CustomHeader = ({ visiable, name }) => {
         </TouchableOpacity>
       </View>
 
-      {/* Dropdown Suggestion */}
       {searchText.length > 0 && (
-        <View
-          style={[styles.dropdownContainer, { backgroundColor: colors.modal }]}
-        >
+        <View style={[styles.dropdownContainer, { backgroundColor: colors.modal }]}>
           {filteredProducts.length > 0 ? (
             <FlatList
               data={filteredProducts}
@@ -302,7 +269,7 @@ const styles = StyleSheet.create({
   avatar: {
     width: isTablet ? 70 : 54,
     height: isTablet ? 70 : 54,
-    borderRadius: isTablet ? 1000 : 1000,
+    borderRadius: 1000,
     resizeMode: "cover",
     backgroundColor: "#eee",
   },
@@ -337,19 +304,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 50,
     paddingLeft: 40,
-    paddingRight: 10,
+    paddingRight: 40,
     height: 50,
-
-    // Android shadow
     elevation: 2,
-
-    // iOS shadow
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
   },
-
   searchIcon: { position: "absolute", left: 15, zIndex: 1, top: 15 },
   filterButton: { marginTop: -12, marginRight: 4 },
   dropdownContainer: {
@@ -366,7 +328,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#888",
   },
-
   dropdownItem: {
     paddingVertical: 10,
     borderBottomColor: "#eee",
@@ -376,10 +337,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 10,
-    // borderBottomColor: "#eee",
-    // borderBottomWidth: 1,
   },
-
   productImage: {
     width: 60,
     height: 60,

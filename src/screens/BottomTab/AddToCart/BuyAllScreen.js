@@ -568,7 +568,7 @@ const generateOrderPayload = (cartItems) => {
                   </View>
                   <View style={styles.metaSection}>
                     <Text style={[styles.meta, { color: colors.text }]}>
-                      {t("Total Pieces Per Box")}:
+                      {t("Total Pieces Per Boxs")}:
                     </Text>
                     <Text style={[styles.meta, { color: colors.text }]}>
                       {item.totalPiecesPerBox}
