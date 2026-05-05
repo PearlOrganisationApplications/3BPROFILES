@@ -38,6 +38,7 @@ import { ThemeContext } from "../../../constants/Context/index";
 import BlurImage from "../../../Elements/BlurImage/BlurImage";
 import { t } from "../../../Language/translation/translatelang";
 import { useLanguageStore } from "../../../constants/Context/useLanguageStore";
+import ImageViewer from 'react-native-image-zoom-viewer';
 
 const FAVORITE_KEY = "favorite";
 
@@ -814,21 +815,28 @@ const renderCarouselItem = ({ item }) => (
       </View>
 
       {/* 👉 Modals here */}
-      {modalVisible && (
-        <View style={styles.modalOverlay}>
-          <TouchableOpacity
-            style={styles.closeButton}
-            onPress={() => setModalVisible(false)}
-          >
-            <AntDesign name="closecircle" size={30} color="white" />
-          </TouchableOpacity>
-          <Image
-            source={{ uri: selectedImage }}
-            style={styles.modalImage}
-            resizeMode="contain"
-          />
-        </View>
-      )}
+{modalVisible && (
+  <Modal visible={modalVisible} transparent={true} animationType="fade">
+    <View style={{ flex: 1, backgroundColor: 'black' }}>
+      <TouchableOpacity
+        style={styles.closeButton}
+        onPress={() => setModalVisible(false)}
+      >
+        <AntDesign name="closecircle" size={30} color="white" />
+      </TouchableOpacity>
+      
+      <ImageViewer
+        imageUrls={data?.images.map(img => ({ url: img.url }))}
+        index={data?.images.findIndex(img => img.url === selectedImage)}
+        onCancel={() => setModalVisible(false)}
+        enableSwipeDown={true}
+        onSwipeDown={() => setModalVisible(false)}
+        renderIndicator={() => null} // Page number hide karne ke liye
+        backgroundColor="black"
+      />
+    </View>
+  </Modal>
+)}
 
       {/* buy now modal */}
       {buyNowModal && (
@@ -1031,17 +1039,17 @@ const styles = StyleSheet.create({
   modalImage: {
     width: "100%",
     height: "80%",
-    resizeMode: "contain", // <--- Ye modal image ko fit rakhegi
+    resizeMode: "contain", 
   },
     colorImage: {
     width: "100%",
     height: "100%",
-    resizeMode: "contain", // <--- Color circles ke liye bhi zaroori hai
+    resizeMode: "contain",
   },
-  closeButton: {
-    position: "absolute",
-    top: 50,
-    right: 20,
-    zIndex: 999,
-  },
+closeButton: {
+  position: "absolute",
+  top: Platform.OS === 'ios' ? 60 : 20, 
+  right: 20,
+  zIndex: 9999,
+},
 });

@@ -3,23 +3,22 @@ import React, {
   useEffect,
   useState,
   useContext,
-  useActionState,
 } from "react";
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  Image,
   TouchableOpacity,
   ActivityIndicator,
+  Dimensions,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { Ionicons, Feather } from "@expo/vector-icons";
-import { Dimensions } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import LottieView from "lottie-react-native";
 import { ThemeContext } from "../../constants/Context";
 import { t } from "../../Language/translation/translatelang";
 import { getReturnRequests } from "../../api/placeOrder/return";
@@ -28,59 +27,40 @@ const width = Dimensions.get("window").width;
 
 const AllReturnProducts = () => {
   const navigation = useNavigation();
-
   const { colors } = useContext(ThemeContext);
 
   const [orders, setOrders] = useState([]);
-  const [userId, setUserId] = useState();
-  const [returnDetails, setReturnDetails] = useState({
-    productId: "",
-    orderId: "",
-    userId: "",
-  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchOrders = async (isBackground = false) => {
     if (!isBackground) setLoading(true);
 
-    const storedInfo = await AsyncStorage.getItem("userInfo");
-    if (!storedInfo) return;
-
-    const parsedInfo = JSON.parse(storedInfo);
-    const id = parsedInfo?._id || parsedInfo?.user?._id;
-    setUserId(id);
-
     try {
+      const storedInfo = await AsyncStorage.getItem("userInfo");
+      if (!storedInfo) {
+        setLoading(false);
+        return;
+      }
+
+      const parsedInfo = JSON.parse(storedInfo);
+      const id = parsedInfo?._id || parsedInfo?.user?._id;
+
       const data = await getReturnRequests(id);
 
-      if (data.success && Array.isArray(data.data)) {
+      if (data.success && Array.isArray(data.data) && data.data.length > 0) {
         const mappedOrders = data.data
           .filter((returnRequest) => returnRequest.products.length > 0)
           .map((returnRequest) => {
             let color = "#6C63FF";
-
             switch (returnRequest.status) {
-              case "Pending":
-                color = "#FFA500";
-                break;
-              case "Approved":
-                color = "#007BFF";
-                break;
-              case "Processing":
-                color = "#6C63FF";
-                break;
-              case "Shipped":
-                color = "#FF8C00";
-                break;
-              case "Completed":
-                color = "#1CD27F";
-                break;
-              case "Rejected":
-                color = "#FF3B30";
-                break;
-              default:
-                color = "#6C63FF";
+              case "Pending": color = "#FFA500"; break;
+              case "Approved": color = "#007BFF"; break;
+              case "Processing": color = "#6C63FF"; break;
+              case "Shipped": color = "#FF8C00"; break;
+              case "Completed": color = "#1CD27F"; break;
+              case "Rejected": color = "#FF3B30"; break;
+              default: color = "#6C63FF";
             }
 
             return {
@@ -88,27 +68,35 @@ const AllReturnProducts = () => {
               orderId: returnRequest.orderId?.orderId || "N/A",
               status: returnRequest.status,
               items: returnRequest.products.length,
-              // Using box image if available, otherwise no image
               imageUrl: returnRequest.boxImages?.[0]?.url || null,
               color,
               productId: returnRequest.products[0]?.productId || null,
               _id: returnRequest._id,
               productName: returnRequest.description || "Return Request",
-              userId: id,
               totalPrice: returnRequest.orderId?.totalPrice || 0,
               createdAt: returnRequest.createdAt,
-              boxSerialNumbers: returnRequest.boxSerialNumbers || [],
             };
           });
 
         setOrders(mappedOrders);
         setError(null);
       } else {
-        setError(t("Nothing to show!!"));
+        setOrders([]);
+        setError("No return requests found");
       }
     } catch (err) {
-      setError("An error occurred");
-      console.error(err);
+      setOrders([]);
+      const backendMsg = err?.response?.data?.message;
+      
+      if (
+        err?.response?.status === 404 || 
+        backendMsg === "No return requests found for this user." || 
+        !data?.success
+      ) {
+        setError("No return requests found");
+      } else {
+        setError(t("An error occurred"));
+      }
     } finally {
       if (!isBackground) setLoading(false);
     }
@@ -123,193 +111,155 @@ const AllReturnProducts = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       fetchOrders(true);
-    }, 5000);
-
+    }, 15000);
     return () => clearInterval(interval);
   }, []);
 
   if (loading) {
     return (
-      <View
-        style={[
-          styles.container,
-          {
-            justifyContent: "center",
-            flex: 1,
-            backgroundColor: colors.background,
-          },
-        ]}
-      >
+      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color="#6C63FF" />
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={[styles.container, { justifyContent: "center", flex: 1 }]}>
-        <Text style={{ color: "red", textAlign: "center" }}>{error}</Text>
       </View>
     );
   }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView
-        style={[styles.container, { backgroundColor: colors.background }]}
-      >
-        <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <TouchableOpacity onPress={() => navigation.goBack()}>
-              <Feather
-                name="chevron-left"
-                size={width > 600 ? 28 : 26}
-                color={colors.text}
-              />
-            </TouchableOpacity>
-            <View>
-              <Text style={[styles.header, { color: colors.text }]}>
-                {t("Return Orders")}
-              </Text>
-              <Text style={[styles.subHeader, { color: colors.text }]}>
-                {t("View all orders")}
-              </Text>
-            </View>
-          </View>
+      <View style={styles.headerContainer}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Feather name="chevron-left" size={28} color={colors.text} />
+        </TouchableOpacity>
+        <View>
+          <Text style={[styles.header, { color: colors.text }]}>{t("Return Orders")}</Text>
+          <Text style={[styles.subHeader, { color: colors.text }]}>{t("View all orders")}</Text>
         </View>
+      </View>
 
-        {orders.map((order, index) => {
-          return (
-            <View key={order.id} style={styles.orderCard}>
-              <View
-                style={[styles.orderInfo, !order.imageUrl && { marginLeft: 0 }]}
-              >
-                <Text style={[styles.orderId, { color: colors.text }]}>
-                  {t("Order")} {order.orderId}
-                </Text>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <Text style={[styles.statusText, { color: order.color }]}>
-                    {t(order.status)}
-                  </Text>
-                  {order.status === "Completed" && (
-                    <Feather
-                      name="check-circle"
-                      size={16}
-                      color="#1CD27F"
-                      style={{ marginLeft: 6 }}
-                    />
-                  )}
+      {error === "No return requests found" || orders.length === 0 ? (
+        <View style={styles.emptyContainer}>
+          <LottieView
+            source={{ uri: "https://assets9.lottiefiles.com/packages/lf20_0s6y82mf.json" }}
+            autoPlay
+            loop
+            style={styles.lottie}
+          />
+          <Text style={[styles.emptyText, { color: colors.text }]}>
+            {t("No return requests found")}
+          </Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => fetchOrders()}>
+            <Text style={styles.retryBtnText}>{t("Refresh")}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          {orders.map((order) => (
+            <View key={order.id} style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={styles.orderInfo}>
+                <View style={styles.rowBetween}>
+                  <Text style={[styles.orderId, { color: colors.text }]}>#{order.orderId}</Text>
+                  <View style={[styles.statusBadge, { backgroundColor: order.color + "15" }]}>
+                    <Text style={[styles.statusText, { color: order.color }]}>{t(order.status)}</Text>
+                  </View>
                 </View>
-                {order.productName && (
-                  <Text style={[styles.productName, { color: colors.text }]}>
-                    {order.productName}
-                  </Text>
-                )}
-                {order.totalPrice > 0 && (
-                  <Text style={[styles.priceText, { color: colors.text }]}>
-                    ₹{order.totalPrice}
-                  </Text>
-                )}
+                <Text style={[styles.productName, { color: colors.text }]} numberOfLines={1}>
+                  {order.productName}
+                </Text>
+                <View style={styles.rowBetween}>
+                  <Text style={[styles.priceText, { color: colors.text }]}>₹{order.totalPrice}</Text>
+                  {order.status === "Completed" && <Feather name="check-circle" size={16} color="#1CD27F" />}
+                </View>
               </View>
             </View>
-          );
-        })}
-      </ScrollView>
+          ))}
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    paddingTop: 10,
-    height: "100%",
-    paddingHorizontal: 16,
-    backgroundColor: "#fff",
+  centerContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  headerLeft: {
+  headerContainer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 24,
-  },
-  profileIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    marginRight: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    gap: 15,
   },
   header: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: "#000",
+    fontSize: 22,
+    fontWeight: "bold",
   },
   subHeader: {
-    fontSize: 14,
-    color: "#888",
+    fontSize: 13,
+    opacity: 0.5,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 20,
   },
   orderCard: {
+    borderWidth: 1,
+    padding: 16,
+    borderRadius: 16,
+    marginBottom: 12,
+  },
+  rowBetween: {
     flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 20,
-    borderWidth: 0.3,
-    borderColor: "#9999",
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  productImage: {
-    width: 60,
-    height: 60,
-    borderRadius: 80,
-    backgroundColor: "#EEE",
-    marginRight: 10,
-  },
-  orderInfo: {
-    flex: 1,
-    marginLeft: 10,
   },
   orderId: {
-    color: "#888",
-    fontWeight: "500",
-    marginBottom: 6,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   statusText: {
     fontWeight: "700",
-    fontSize: 14,
+    fontSize: 12,
   },
   productName: {
-    fontSize: 12,
-    color: "#666",
-    marginTop: 4,
+    fontSize: 14,
+    marginVertical: 8,
+    opacity: 0.7,
   },
   priceText: {
-    fontSize: 12,
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingBottom: 80,
+  },
+  lottie: {
+    width: width * 0.8,
+    height: width * 0.8,
+  },
+  emptyText: {
+    fontSize: 18,
     fontWeight: "600",
-    marginTop: 2,
+    marginTop: -20,
   },
-  actionBlock: {
-    alignItems: "flex-end",
+  retryBtn: {
+    marginTop: 25,
+    backgroundColor: "#6C63FF",
+    paddingHorizontal: 40,
+    paddingVertical: 14,
+    borderRadius: 30,
   },
-  itemsText: {
-    fontSize: 12,
-    color: "#444",
-    marginBottom: 6,
-  },
-  trackButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 0.8,
-    borderColor: "#8888",
-  },
-  trackText: {
-    color: "#888",
-    fontWeight: "600",
-    fontSize: 12,
+  retryBtnText: {
+    color: "#FFF",
+    fontWeight: "700",
   },
 });
 
